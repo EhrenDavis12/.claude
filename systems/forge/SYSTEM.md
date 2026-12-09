@@ -3,7 +3,7 @@
 > **Active.** This file is in context because `CLAUDE.md` imports it. If you are reading these
 > rules, forge is the system in force. See `.claude/systems/README.md` to swap.
 
-The forge pipeline: design docs → PRD → code → tests. Thirteen agents, one territory each, and a
+The forge pipeline: design docs → PRD → code → tests. Fourteen agents, one territory each, and a
 main loop that coordinates rather than builds. In front of the pipeline sits the work queue —
 see "The queue" below — which decides *what is next* so the pipeline can decide *how*.
 
@@ -63,10 +63,18 @@ signal).
 ## The feature pipeline
 
 ```
-forge-prd-author → forge-prd-reviewer → forge-test-author → forge-test-auditor
+forge-prd-author → forge-prd-reviewer → [forge-ui-planner] → forge-test-author → forge-test-auditor
     → forge-code-writer → forge-code-cleaner → forge-code-reviewer → forge-code-prd-alignment
     → forge-harvest-planner → forge-doc-writer → delete the PRD
 ```
+
+`forge-ui-planner` runs only when the change adds or alters a screen, dialog, form, or table in
+one of the manifest's `frontend.srcRoots`. Its **UI brief** is handed verbatim to
+`forge-test-author` and `forge-code-writer`, and named in `forge-code-reviewer`'s brief. It is
+never saved to a file: like a plan, it is consumed by the build, and the code is its record. It
+exists because FE builds kept shipping plain text boxes for numbers, uneven spacing, and data
+laid out however the writer improvised — the writer is literal, so the layout has to be
+decided before it starts.
 
 The last two are the close-out, not a build step: they move the PRD's decisions into the design
 docs so the PRD can be deleted. Detail in "Closing out a PRD" below.
@@ -113,7 +121,9 @@ before re-dispatching `forge-code-reviewer` on a fix round, confirm the diff act
 report. Nor is there a play-test agent: run the app
 yourself, however this project's stack runs it, and look. Appearance,
 spacing, animation, and feel are checked that way, never asserted — and checked by you, not by
-asking the user what they saw.
+asking the user what they saw. The exception is a project with no browser access (`RAG` and
+`MicroAdmin`, per `CLAUDE.md`): there, never reach for Claude in Chrome, and hand the user the
+on-screen check instead.
 
 ## The review loop has a budget
 
@@ -200,7 +210,8 @@ Those are worth settling on paper because the fix later is a migration, a rewrit
 refund.
 
 Skip it when the feedback loop is faster than the review loop — layout, animation, menus,
-settings, theming, copy. Use the built-in `Plan` agent, build it, run it, look at it, adjust.
+settings, theming, copy. Use the built-in `Plan` agent — or `forge-ui-planner` when the change
+is frontend UI — build it, run it, look at it, adjust.
 A review round costs more than the fix does.
 
 The difference is lifetime, not length. A **PRD is binding**: `forge-test-author` writes tests
@@ -338,14 +349,13 @@ correctness comes first and deletion waits.
    **Ready to delete** line states this directly, and it accounts for *every* doc the PRD
    owes, not just the one this run targeted. If it does not read clean, the harvest is not
    finished and nothing gets deleted.
-4. **Commit the PRD if it is untracked, then delete it.** `git rm` fails outright on an
-   untracked file (`fatal: pathspec ... did not match any files`), and a PRD that was never
-   committed cannot be recovered after deletion — "git keeps the history" is only true once it
-   does. Check `git ls-files <prd path>`; if it comes back empty, `git add` the PRD and commit
-   it on its own first. Then `git rm` it. An archive folder instead becomes a second source of
-   truth again. Both are git operations, so both are the main loop's, not an agent's. The
-   PRD's whole life is then one add-then-remove pair, which is what makes
-   `git log --diff-filter=D -- <prds>/` able to list every retired PRD if you need one back.
+4. **Delete it only if it is tracked, and never commit.** Check `git ls-files <prd path>`.
+   If it is tracked, `git rm` it and leave the deletion uncommitted for the user to review.
+   If it comes back empty, the PRD is untracked: **do not delete it and do not commit it.**
+   `git rm` fails outright on an untracked file, and an untracked file deleted any other way
+   cannot be recovered. Tell the user it is ready to delete once they have committed it. An
+   archive folder instead becomes a second source of truth again. The deletion is the main
+   loop's, not an agent's.
 
 ### Migrating a backlog written before this system
 
@@ -492,6 +502,7 @@ that was active when it was added; the runner only ever sees the active project'
 | `forge-doc-writer` | Applies a `forge-doc-planner` plan to the source-of-truth docs, changing nothing the plan didn't name. | sonnet / medium | **yes** | Tier 1 |
 | `forge-prd-author` | Turns settled design decisions into a PRD for one feature. | opus / high | **yes** | Tier 1 |
 | `forge-prd-reviewer` | Reports whether a PRD is buildable without guessing, before anyone builds from it. | opus / high | no | Tier 1 |
+| `forge-ui-planner` | Plans how a frontend change should look — field inputs, layout, and data representation — as a brief the test-author and code-writer build against. | opus / high | no | Tier 1 |
 | `forge-code-writer` | Writes the source code for one bounded, PRD-specified task. | sonnet / high | **yes** | Tier 1 |
 | `forge-code-cleaner` | Removes dead code, stale comments, and duplication from the current diff without changing behavior. | sonnet / medium | **yes** | Tier 1 |
 | `forge-code-reviewer` | Reports correctness defects in the current change. | opus / high | no | Tier 1 |
@@ -504,7 +515,7 @@ that was active when it was added; the runner only ever sees the active project'
 Files live in `.claude/agents/forge/` and carry the `forge-` prefix. Both are required, and for
 different reasons — see `.claude/agents/README.md`, which holds the doctrine that outlives this
 system. Add or change an agent only through `/agent-creator`, and update this table when you do:
-`system.json` beside this file lists the same thirteen names, and `/set-system` reads it to know what
+`system.json` beside this file lists the same fourteen names, and `/set-system` reads it to know what
 to deny when forge is inactive. A roster row without a `system.json` entry is an agent that
 stays dispatchable after a swap.
 
@@ -526,6 +537,22 @@ Agent(subagent_type: "forge-retro-planner", prompt: "Retro on <window — this P
 
 State the resolved manifest paths in the prompt when you dispatch a forge agent. The agent reads
 the manifest itself and that read is authoritative — passing them just saves it a round trip.
+
+```
+Agent(subagent_type: "forge-ui-planner", prompt: "Plan the UI for <PRD path + requirement numbers / the change>. Frontend srcRoot: <srcRoot>. Style guide: <frontend.styleGuide>. Design doc: <frontend.designDoc>.")
+```
+
+Then paste its **UI brief** verbatim into the `forge-test-author` and `forge-code-writer`
+prompts, and into `forge-code-reviewer`'s. Relay **Contradicts the design doc** and **Needs
+your call** to the user.
+
+**Name the test files; never ask an agent for the full suite.** In a `forge-code-writer` or
+`forge-code-reviewer` brief, list the test files the task owns and say "run these by path".
+Do not write "then the whole suite" or "full suite once at end": the Bash tool moves any
+command past 180 seconds to the background, and the web-notebook suite (~480 files) always
+takes longer. In the week to 4 Dec, briefs that asked for it produced most of the 41
+background moves and every `sleep`/`until` polling loop. If a full run matters before
+close-out, say so to the user in the conversation; they run it.
 
 ## Tidying the docs
 

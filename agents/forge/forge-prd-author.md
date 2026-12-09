@@ -38,6 +38,17 @@ You use `docsRoot`, `prds`, `srcRoots`, and `parkingLotDocs`.
 - For a file over about 2,000 lines (the source-of-truth overview is over 7,000), Grep it for
   `^## ` first, then Read only the section you need with `offset`/`limit`. Reading it whole
   fails (over 256 KB) or fills your context.
+- Most back-end services keep code under `lib/`, not `src/` (`micro-*`, `compose-*`,
+  `kolbe-utils-nodejs`, `kolbe-notebook-schemas`). Front-ends (`web-*`, `kai-*`, `kc-*`) use
+  `src/`, and so do `micro-notebook-auth` and `micro-reports`. Before your first Grep into a
+  srcRoot, list it once to see its layout. The `kolbe-*` libraries keep their entry
+  point `main.ts` at the package root, beside `lib/` — there is no `lib/main.ts` or `lib/index.ts`.
+- Glob with `path` set to the folder and a short `pattern`: `path: <workspace>/src/web-notebook`,
+  `pattern: "*"`. Never Glob from the workspace root with a long pattern such as
+  `src/web-notebook/*` or `Docs/RAG/*.md`, and never leave `path` empty: that walks every repo
+  and its `node_modules` and times out after 20 seconds.
+- If Grep answers "Path does not exist", Glob the parent the same way; do not guess another
+  path.
 
 ## Scope
 
@@ -126,6 +137,15 @@ citation to one rots.
 When changing an existing PRD, edit the passages that change. These files run to tens of
 thousands of words, and rewriting one whole to alter a sentence risks silently dropping
 content no diff will draw your eye to. Reserve `Write` for a PRD you are creating.
+
+Every Edit is a turn, and every turn re-reads all of your context, so batch them:
+- A new PRD: draft it whole, then create it with one `Write`. Do not Write a skeleton and fill
+  it section by section with Edits.
+- A revision: list every change before the first Edit. Changes inside one section go in one
+  Edit whose `old_string` spans the section; the same rename everywhere is one Edit with
+  `replace_all: true`. Aim for at most 8 Edits per PRD in a run.
+  In the week to 4 Dec this agent made 176 Edits in 9 runs, 154 of them straight after another
+  Edit to the same PRD (one run: 46), and its median run cost $4.36.
 
 ## PRD structure
 

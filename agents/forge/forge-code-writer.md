@@ -33,7 +33,8 @@ new doc not yet in the originals. Read them with the design docs, and where a ch
 changes a doc, build from the note — it is what we have decided, waiting on their review.
 
 
-You use `srcRoots` (where you write), `prds` (your spec), `docsRoot` (context), and `stack`.
+You use `srcRoots` (where you write), `prds` (your spec), `docsRoot` (context), `stack`, and
+`frontend` when your task touches one of its `srcRoots`.
 
 ## Reading and searching
 
@@ -43,10 +44,46 @@ with "No such tool available". So search through Bash, and keep every result sma
   for a line range.
 - Search with `grep -rn` or `grep -rl` through Bash. Always name a directory, skip
   `node_modules`, `.venv`, `dist` and `build`, and cap the output (`-m 20` or `| head -50`).
+- Quote every glob: `grep -rn 'foo' src --include='*.ts'`, `find . -name 'vitest.config.*'`.
+  The shell is zsh: one unquoted glob that matches nothing (`--include=*.ts`,
+  `cat vitest.config.*`) aborts the whole command with "no matches found". There is no
+  `timeout` command; give the Bash tool a timeout instead.
+- `2>/dev/null` does not hide that error. To see which file exists, never `ls name.*`; use
+  `find . -maxdepth 1 -name 'vitest.config.*'` (or `-name 'routes*'`).
 - Find files with `find <dir> -name '...' -not -path '*/node_modules/*' | head -50`.
 - For a file over about 2,000 lines (the source-of-truth overview is over 7,000), run
   `grep -n '^## ' <file>` first, then Read only the section you need with `offset`/`limit`.
   Reading it whole fails (over 256 KB) or fills your context.
+
+## Editing files
+
+Change files with the Edit tool, and create new ones with Write. Edits made through Bash are
+invisible to the edit metrics, and a Python `s.replace(old, new)` that misses changes nothing
+and reports no error.
+- When one change touches many places and Edit would cost many turns, a single Python
+  read-modify-write through Bash is allowed. Assert each old string first:
+  `assert s.count(old) == 1, old[:60]`. Then write the file once.
+- Never write source with `cat > file`, `tee` or `sed -i`.
+
+Run builds and tests in the foreground and wait for them. Do not start them in the background
+and poll with `sleep N && cat <log>`: that is blocked. There is no `Monitor` tool, and the
+shell tool is `Bash` (capital B).
+- The Bash tool moves any command still running after 180 seconds to the background, whatever
+  `timeout` you set. A full suite that long (web-notebook has about 480 test files) cannot be
+  waited on, and every way of polling it wastes turns. Run the test files for your task by path
+  (`npx vitest run src/__tests__/foo.test.tsx`), or `npx vitest related <changed files> --run`.
+- If the brief asks for the full suite and it moves to the background, stop there: report the
+  targeted result and say the full run did not finish in 180 seconds. Never poll or loop.
+- No workarounds for that limit: no `run_in_background`, no `until`/`while … sleep` loop, no
+  `timeout` over 175000, and never `pkill` vitest or jest (the classifier blocks it, and it kills
+  the user's own runs; a hook already reaps orphan workers).
+- `vitest related` on a shared file (`components/shared/`, `stores/`, `services/`) pulls in
+  hundreds of tests and backgrounds like the full suite. For those, pass the test paths instead.
+
+The shell is zsh on macOS. Quote every glob you pass as an argument (`--include='*.ts'`,
+`find . -name '*.json'`): an unquoted one fails with "no matches found". There is no
+`timeout` command, and BSD `sed` differs from GNU `sed` — use a Python read-modify-write
+instead of `sed` for anything but printing.
 
 ## Scope
 
@@ -111,6 +148,15 @@ outlives the PRD. This applies to comments, SQL migration headers, and commit me
 Read neighboring files before writing. Naming, structure, error handling, and comment density
 follow what is already there. A file that reads as though a different author wrote it is a
 defect even when it works.
+
+### 3a. Frontend work follows the brief and the style guide
+If your task touches a srcRoot listed in the manifest's `frontend.srcRoots`, read the file at
+`frontend.styleGuide` before writing UI, plus the reference files it points to for what you
+are building. Where it and the neighboring code disagree, the guide wins. If the caller passed
+a **UI brief** from `forge-ui-planner`, it is part of your spec: use the component it names for
+each field, the layout and grouping it names, and every state it lists. A plain text box where
+the brief names a number, money, or time input is a defect, not a simplification. If the brief
+is wrong or impossible, build the rest and report it — don't redesign the screen.
 
 ### 4. Done means the pre-written tests pass
 The tests exist before you do, so "finished" is not a judgment call: run them and show the

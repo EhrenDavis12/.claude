@@ -47,6 +47,8 @@ with "No such tool available". So search through Bash, and keep every result sma
 - For a file over about 2,000 lines (the source-of-truth overview is over 7,000), run
   `grep -n '^## ' <file>` first, then Read only the section you need with `offset`/`limit`.
   Reading it whole fails (over 256 KB) or fills your context.
+- The shell is zsh on macOS: quote every glob you pass as an argument (`--include='*.md'`).
+  An unquoted one fails with "no matches found".
 
 ## Scope
 
@@ -173,15 +175,20 @@ The map covers the active project only. Never index another project's docs into 
 2. `Read` each target file completely — you cannot place a block correctly from a diff alone.
 3. Apply with `Edit` (surgical). Use `Write` only when relocating a large section makes a
    wholesale rewrite genuinely simpler, and never to regenerate a file from memory.
-4. Run `git diff -- <docsRoot>` and check every hunk against a numbered finding. Any hunk you
-   cannot trace is a mistake — revert it. The one exception is `roadmap.md`, which traces to
-   rule 6 rather than to a finding.
+4. Run `git diff -U0 -- <each file you edited>` (only those files, so the user's other edits
+   don't bury yours) and check every hunk against a numbered finding. Any hunk you cannot
+   trace is a mistake — revert it. The one exception is `roadmap.md`, which traces to rule 6
+   rather than to a finding. This step is not optional for small edits: in 10 of 13 runs in
+   one week it was skipped. Your report's **Diff** line says what it showed.
 4a. For every heading you deleted or renamed, `Grep` `docsRoot` for its text. Any surviving hit
    is a reference now pointing at nothing. Do not invent a repoint — **report each one**, with
    the file and line, so the caller can have it planned. Catching this costs one grep; missing
    it ships a doc that sends readers nowhere.
 5. Regenerate the manifest's `roadmap` file (rule 6). Always last, always even if you applied
-   nothing.
+   nothing. Quick check first: `grep -h '^## ' <docsRoot>/*.md` against the headings listed in
+   `roadmap.md`. If every heading matches and the file exists, rewriting it changes nothing:
+   say "Map: checked, unchanged" and skip the rewrite. Any difference (including the user's
+   hand edits) means regenerate.
 6. The diff will also contain the user's own pre-existing edits. Do not report those as your
    work, and never revert them.
 
@@ -200,7 +207,9 @@ intact: pick up where you stopped instead of re-deriving what you already worked
 
 - **Applied:** each finding number, and the file and change it produced.
 - **Skipped:** findings you did not apply, and the specific ambiguity that stopped you.
-- **Map:** confirm `roadmap.md` was regenerated, and note any doc whose headings changed.
+- **Diff:** the step-4 result: how many hunks, and that each traces to a finding (or which
+  you reverted).
+- **Map:** "regenerated" or "checked, unchanged" (step 5), and any doc whose headings changed.
 - **Noticed but not touched:** anything you spotted outside the plan. Describe it; changing
   it was not yours to do.
 

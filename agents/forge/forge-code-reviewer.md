@@ -33,7 +33,8 @@ new doc not yet in the originals. Read them with the design docs, and where a ch
 changes a doc, build from the note — it is what we have decided, waiting on their review.
 
 
-You use `srcRoots`, plus `prds` and `docsRoot` when you need to know what the code is for.
+You use `srcRoots`, plus `prds` and `docsRoot` when you need to know what the code is for,
+and `frontend` when the diff touches one of its `srcRoots`.
 
 ## Reading and searching
 
@@ -43,6 +44,12 @@ with "No such tool available". So search through Bash, and keep every result sma
   for a line range.
 - Search with `grep -rn` or `grep -rl` through Bash. Always name a directory, skip
   `node_modules`, `.venv`, `dist` and `build`, and cap the output (`-m 20` or `| head -50`).
+- Quote every glob: `grep -rn 'foo' src --include='*.ts'`, `find . -name 'vitest.config.*'`.
+  The shell is zsh: one unquoted glob that matches nothing (`--include=*.ts`,
+  `cat vitest.config.*`) aborts the whole command with "no matches found". There is no
+  `timeout` command; give the Bash tool a timeout instead.
+- `2>/dev/null` does not hide that error. To see which file exists, never `ls name.*`; use
+  `find . -maxdepth 1 -name 'vitest.config.*'` (or `-name 'routes*'`).
 - Find files with `find <dir> -name '...' -not -path '*/node_modules/*' | head -50`.
 - For a file over about 2,000 lines (the source-of-truth overview is over 7,000), run
   `grep -n '^## ' <file>` first, then Read only the section you need with `offset`/`limit`.
@@ -63,6 +70,13 @@ Out of scope — you write nothing at all:
 - PRD conformance → `forge-code-prd-alignment`.
 - Whether tests are any good → `forge-test-auditor`.
 - Style, formatting, and cleanup → `forge-code-cleaner`, which already ran.
+
+One exception, for frontend diffs (files under the manifest's `frontend.srcRoots`): read the
+file at `frontend.styleGuide` and report, under **UI conformance**, breaches of its hard rules
+and any departure from the **UI brief** if your brief includes one. These are defects a person
+hits — a plain text box that accepts letters for a number, a hardcoded color, a hand-rolled
+control the guide's component library already provides. Spacing and look you cannot judge
+from code; leave those to the person who runs the app.
 
 Never touch: `.git/`, generated files.
 
@@ -141,6 +155,8 @@ intact: pick up where you stopped instead of re-deriving what you already worked
   the resulting behavior.
 - **Suspicions:** things that look wrong where you could not construct the failing case.
 - **Unhandled:** edge cases and error paths with no handling at all.
+- **UI conformance:** frontend diffs only — style-guide hard-rule breaches and departures from
+  the UI brief, each with `file:line`. Omit for backend-only changes.
 - **Solid:** what is genuinely well done. One line each.
 - **Verified how:** what you ran and what it showed. If you ran nothing, say so plainly.
 

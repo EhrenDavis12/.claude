@@ -58,7 +58,7 @@ break all of them at once.
 
 Every path is **repo-relative and already joined** — an agent uses it as-is and never
 constructs one. `name`, `docsRoot`, `prds`, `roadmap`, and `srcRoots` are required; `aliases`,
-`title`, `summary`, `stack`, `parkingLotDocs`, and `testing` are optional.
+`title`, `summary`, `stack`, `parkingLotDocs`, `testing`, and `frontend` are optional.
 
 - `aliases` is an array of short forms that also activate this project — `["ttt"]` makes
   `/set-project ttt` equivalent to `/set-project tic-tac-toe`. They are a typing convenience for
@@ -78,6 +78,13 @@ constructs one. `name`, `docsRoot`, `prds`, `roadmap`, and `srcRoots` are requir
   arrays of plain-language policy lines. Whatever writes tests reads this and lets it override
   its defaults — under `forge` that is `forge-test-author`, with `forge-test-auditor` judging
   against the same policy.
+- `frontend` is this project's UI policy, for projects that have a web frontend:
+  `{ "srcRoots": [...], "styleGuide": "<path to the style-guide SKILL.md>", "designDoc":
+  "<path to the frontend design doc>" }`. `srcRoots` is the subset of the top-level `srcRoots`
+  that are frontends. Agents hold no UI conventions of their own; they read the style guide by
+  path when a change touches one of these roots — under `forge` that is `forge-ui-planner`
+  before the build, and `forge-code-writer` and `forge-code-reviewer` during it. Omit it for a
+  project with no web frontend.
 - `docsRoot` is matched against git pathspecs, which are **case-sensitive**. It must match the
   tracked path exactly — `Docs/x` will not match a path tracked as `docs/x`.
 

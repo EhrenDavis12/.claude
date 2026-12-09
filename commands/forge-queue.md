@@ -146,13 +146,15 @@ desk's: only approved work reaches it.
 `SYSTEM.md` is the authority on each stage; this is the sequence, with the checkpoints:
 
 **`[prd]`:** `forge-prd-author` → `forge-prd-reviewer` (a blocking finding goes back to the
-author once; a second blocking finding is a `--blocker` question) → `forge-test-author` →
+author once; a second blocking finding is a `--blocker` question) → `forge-ui-planner` if the
+item changes frontend UI → `forge-test-author` →
 `forge-test-auditor` → `forge-code-writer` → **tests pass** (the manifest's `testing.command`)
 → `forge-code-cleaner` → **tests still pass** → `forge-code-reviewer` → `forge-code-prd-alignment`
 → `forge-harvest-planner` for this PRD → `forge-doc-writer` → `git rm` the PRD once the
 planner's **Ready to delete** line reads clean.
 
-**`[look]`:** built-in `Plan` agent → `forge-test-author` and `forge-test-auditor` only if
+**`[look]`:** built-in `Plan` agent (`forge-ui-planner` instead when the item changes frontend
+UI; its brief goes verbatim to every stage after it) → `forge-test-author` and `forge-test-auditor` only if
 there is behavior worth pinning → `forge-code-writer` → **tests pass** → `forge-code-cleaner`
 → **tests still pass** → `forge-code-reviewer`. When the item changes layout or a shared
 measurement, or spans more than one screen, the Plan brief asks for (a) slices, one screen
