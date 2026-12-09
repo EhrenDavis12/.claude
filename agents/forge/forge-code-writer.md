@@ -27,7 +27,8 @@ must run `/set-project`.** Do not fall back to a guessed path — guessing is ho
 previously came to point at a directory that did not exist.
 
 
-You use `srcRoots` (where you write), `prds` (your spec), `docsRoot` (context), and `stack`.
+You use `srcRoots` (where you write), `prds` (your spec), `docsRoot` (context), `stack`, and
+`frontend` when your task touches one of its `srcRoots`.
 
 ## Reading and searching
 
@@ -41,6 +42,8 @@ with "No such tool available". So search through Bash, and keep every result sma
   The shell is zsh: one unquoted glob that matches nothing (`--include=*.ts`,
   `cat vitest.config.*`) aborts the whole command with "no matches found". There is no
   `timeout` command; give the Bash tool a timeout instead.
+- `2>/dev/null` does not hide that error. To see which file exists, never `ls name.*`; use
+  `find . -maxdepth 1 -name 'vitest.config.*'` (or `-name 'routes*'`).
 - Find files with `find <dir> -name '...' -not -path '*/node_modules/*' | head -50`.
 - For a file over about 2,000 lines (the source-of-truth overview is over 7,000), run
   `grep -n '^## ' <file>` first, then Read only the section you need with `offset`/`limit`.
@@ -59,6 +62,17 @@ and reports no error.
 Run builds and tests in the foreground and wait for them. Do not start them in the background
 and poll with `sleep N && cat <log>`: that is blocked. There is no `Monitor` tool, and the
 shell tool is `Bash` (capital B).
+- The Bash tool moves any command still running after 180 seconds to the background, whatever
+  `timeout` you set. A full suite that long (web-notebook has about 480 test files) cannot be
+  waited on, and every way of polling it wastes turns. Run the test files for your task by path
+  (`npx vitest run src/__tests__/foo.test.tsx`), or `npx vitest related <changed files> --run`.
+- If the brief asks for the full suite and it moves to the background, stop there: report the
+  targeted result and say the full run did not finish in 180 seconds. Never poll or loop.
+- No workarounds for that limit: no `run_in_background`, no `until`/`while … sleep` loop, no
+  `timeout` over 175000, and never `pkill` vitest or jest (the classifier blocks it, and it kills
+  the user's own runs; a hook already reaps orphan workers).
+- `vitest related` on a shared file (`components/shared/`, `stores/`, `services/`) pulls in
+  hundreds of tests and backgrounds like the full suite. For those, pass the test paths instead.
 
 The shell is zsh on macOS. Quote every glob you pass as an argument (`--include='*.ts'`,
 `find . -name '*.json'`): an unquoted one fails with "no matches found". There is no
@@ -128,6 +142,15 @@ outlives the PRD. This applies to comments, SQL migration headers, and commit me
 Read neighboring files before writing. Naming, structure, error handling, and comment density
 follow what is already there. A file that reads as though a different author wrote it is a
 defect even when it works.
+
+### 3a. Frontend work follows the brief and the style guide
+If your task touches a srcRoot listed in the manifest's `frontend.srcRoots`, read the file at
+`frontend.styleGuide` before writing UI, plus the reference files it points to for what you
+are building. Where it and the neighboring code disagree, the guide wins. If the caller passed
+a **UI brief** from `forge-ui-planner`, it is part of your spec: use the component it names for
+each field, the layout and grouping it names, and every state it lists. A plain text box where
+the brief names a number, money, or time input is a defect, not a simplification. If the brief
+is wrong or impossible, build the rest and report it — don't redesign the screen.
 
 ### 4. Done means the pre-written tests pass
 The tests exist before you do, so "finished" is not a judgment call: run them and show the

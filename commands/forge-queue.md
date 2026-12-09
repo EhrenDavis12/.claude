@@ -150,7 +150,8 @@ line.
 `SYSTEM.md` is the authority on each stage; this is the sequence, with the checkpoints:
 
 **`[prd]`:** `forge-prd-author` → `forge-prd-reviewer` (a blocking finding goes back to the
-author once; a second blocking finding sends the item to Blocked) → `forge-test-author` →
+author once; a second blocking finding sends the item to Blocked) → `forge-ui-planner` if the
+item changes frontend UI → `forge-test-author` →
 `forge-test-auditor` → `forge-code-writer` → **tests pass** (the manifest's `testing.command`)
 → `forge-code-cleaner` → **tests still pass** → `forge-code-reviewer` → `forge-code-prd-alignment`
 → `forge-harvest-planner` for this PRD → `forge-doc-writer` → `git rm` the PRD once the
@@ -166,7 +167,8 @@ what each option would mean for the app), then one `Q:` per decision. If the fin
 contradict a design doc, say which passage and leave the doc alone — the answer lands there
 through `forge-tidy-docs` when the user answers, like any Blocked answer.
 
-**`[look]`:** built-in `Plan` agent → `forge-test-author` and `forge-test-auditor` only if
+**`[look]`:** built-in `Plan` agent (`forge-ui-planner` instead when the item changes frontend
+UI; its brief goes verbatim to every stage after it) → `forge-test-author` and `forge-test-auditor` only if
 there is behavior worth pinning → `forge-code-writer` → **tests pass** → `forge-code-cleaner`
 → **tests still pass** → `forge-code-reviewer` → `Skill(playtest)`: run the app and look at
 the result yourself. Appearance is checked, never asserted.

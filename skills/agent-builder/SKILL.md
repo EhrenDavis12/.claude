@@ -74,7 +74,8 @@ contracts belong in `Tech Design.md` or in the code.
 | | `forge-doc-writer` | Writes it. Decides nothing. |
 | **Spec** | `forge-prd-author` | Turns settled decisions into one PRD |
 | | `forge-prd-reviewer` | "Is anything still unclear *and expensive*?" |
-| **Code** | `forge-code-writer` | Builds one PRD task |
+| **Code** | `forge-ui-planner` | Decides how a frontend change looks before it is built |
+| | `forge-code-writer` | Builds one PRD task |
 | | `forge-code-cleaner` | Deletes the leftovers |
 | | `forge-code-reviewer` | Hunts bugs |
 | | `forge-code-prd-alignment` | "Did we build what we said?" |
@@ -90,7 +91,7 @@ first thing you need when reading a pipeline.
 ## The order: tests before code
 
 ```
-prd-author → prd-reviewer → test-author → test-auditor → code-writer
+prd-author → prd-reviewer → [ui-planner] → test-author → test-auditor → code-writer
     → cleaner → code-reviewer → code-prd-alignment → harvest → delete PRD
 ```
 

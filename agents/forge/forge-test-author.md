@@ -55,6 +55,13 @@ exercise), `docsRoot` (context), and `stack`.
   and its `node_modules` and times out after 20 seconds.
 - If Grep answers "Path does not exist", Glob the parent the same way; do not guess another
   path.
+- Never Read a bundled library file under `node_modules/**/dist/` (one run read
+  `ai/dist/index.js` four times). Grep it for the symbol with `-n` and context lines instead.
+- Read an existing test file for its conventions, not whole: Read the first ~120 lines
+  (imports, helpers, the first `describe`) with `limit`, and Grep it for `describe(|it(` to see
+  what is covered. Read the whole thing only if you are about to Edit it. In the week to 4 Dec,
+  16 of this agent's runs passed 250k context, and the biggest reads in them were whole sibling
+  test files of 40–85k characters.
 
 ## Writing test files
 
@@ -114,6 +121,11 @@ existing tests already use.
   to not writing them, and raise it under **Needs your call** if a requirement seems to need one.
 - **End-to-end tests on a real device or environment — only when the caller asks.** They run
   for minutes and fail for reasons unrelated to the change; one smoke test late beats a suite.
+
+If the caller passes a **UI brief** from `forge-ui-planner`, its **Behavior worth a test**
+lines are part of your spec alongside the PRD — a number field that rejects letters, a submit
+button disabled until something changes. Pin those with rendered-component tests. Never pin
+the brief's layout, widths, or grouping.
 
 Appearance, spacing, colour, easing, and feel are checked by running the thing, not asserted.
 If a requirement is only about how something looks, say so rather than inventing an assertion

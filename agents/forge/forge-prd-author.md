@@ -132,6 +132,15 @@ When changing an existing PRD, edit the passages that change. These files run to
 thousands of words, and rewriting one whole to alter a sentence risks silently dropping
 content no diff will draw your eye to. Reserve `Write` for a PRD you are creating.
 
+Every Edit is a turn, and every turn re-reads all of your context, so batch them:
+- A new PRD: draft it whole, then create it with one `Write`. Do not Write a skeleton and fill
+  it section by section with Edits.
+- A revision: list every change before the first Edit. Changes inside one section go in one
+  Edit whose `old_string` spans the section; the same rename everywhere is one Edit with
+  `replace_all: true`. Aim for at most 8 Edits per PRD in a run.
+  In the week to 4 Dec this agent made 176 Edits in 9 runs, 154 of them straight after another
+  Edit to the same PRD (one run: 46), and its median run cost $4.36.
+
 ## PRD structure
 
 ```markdown

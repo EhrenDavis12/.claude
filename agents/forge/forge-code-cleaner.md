@@ -39,6 +39,8 @@ with "No such tool available". So search through Bash, and keep every result sma
   The shell is zsh: one unquoted glob that matches nothing (`--include=*.ts`,
   `cat vitest.config.*`) aborts the whole command with "no matches found". There is no
   `timeout` command; give the Bash tool a timeout instead.
+- `2>/dev/null` does not hide that error. To see which file exists, never `ls name.*`; use
+  `find . -maxdepth 1 -name 'vitest.config.*'` (or `-name 'routes*'`).
 - Find files with `find <dir> -name '...' -not -path '*/node_modules/*' | head -50`.
 - For a file over about 2,000 lines (the source-of-truth overview is over 7,000), run
   `grep -n '^## ' <file>` first, then Read only the section you need with `offset`/`limit`.
