@@ -112,7 +112,7 @@ EhrensDocs too. It stops on a refused push or a conflicting merge; say so in one
 - A refusal saying a newer version is live, or not yet viewed, is a worker's older render.
   Read the saved copy the refusal names (one small Read; fall back to `Artifact` `read` on the
   url), then publish the same render unchanged — it is built from current data, so it is the
-  merge. Never put `null`
+  merge. Refused again as identical content, send it once more. Never put `null`
   in `files` for pictures you did not read.
 
 ## Pictures

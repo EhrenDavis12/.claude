@@ -168,7 +168,11 @@ The one exception is a spec that is wrong or silent in a way that blocks the bui
 19 of 28 writer runs and 26 of 42 test-author runs passed 250k, and one writer ran 1,381 turns
 by compacting its own context and carrying on. Both agents now carry a hard `maxTurns` cap.
 When one hits it, or its hand-back says its context was compacted, don't resume it. Dispatch
-a fresh instance with the hand-off brief above and a narrower scope.
+a fresh instance with the hand-off brief above and a narrower scope. A notice that the agent
+stopped "with background work of its own still running" has not ended: when that work exits,
+the agent wakes and carries on — on 3 Dec a capped writer woke 56 minutes later and edited
+source beside the next stage's agent. Kill the shells it left, wait for its task-id to notify
+once more, then write the brief from `git -C <srcRoot> status` and dispatch.
 
 **Escalate a sonnet agent to opus only on a named trigger.** Every sonnet agent keeps its
 default model. For one dispatch you may set `model: "opus"` on the Agent call, and only when

@@ -45,6 +45,10 @@ if [ -n "$pid" ]; then
   pgrep -f "projectPath $PLAY" >/dev/null && { echo "sync: Unity on the play copy would not close"; exit 1; }
 fi
 rm -f "$PLAY/Temp/UnityLockfile"
+# Closing Unity this way makes it save scene backups, and on the next start it stops on a
+# "Scene Backup Detected" popup until someone clicks. The play copy is only ever played, never
+# edited, so the backups hold nothing worth keeping: remove them, and any the user kept before.
+rm -rf "$PLAY/Temp/__Backupscenes" "$PLAY/Assets/_Recovery" "$PLAY/Assets/_Recovery.meta"
 git -C "$PLAY" checkout -q --detach main || { echo "sync: play copy checkout failed"; exit 1; }
 open -n -a "$UNITY" --args -projectPath "$PLAY"
 echo "sync: play copy at $(git -C "$PLAY" rev-parse --short HEAD), Unity reopened"

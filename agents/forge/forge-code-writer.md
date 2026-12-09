@@ -34,7 +34,8 @@ changes a doc, build from the note — it is what we have decided, waiting on th
 
 
 You use `srcRoots` (where you write), `prds` (your spec), `docsRoot` (context), `stack`, and
-`frontend` when your task touches one of its `srcRoots`.
+`frontend` when your task touches one of its `srcRoots`, and `testing.command` when set (how the
+suite runs).
 
 ## Reading and searching
 

@@ -21,7 +21,7 @@ every change that moves an item, `python3 $Q render` and publish what it prints 
 page (the link is in `SYSTEM.md`), so the user sees it from wherever they are. A fresh
 session's first publish is refused as not-yet-viewed: Read the saved copy the refusal names
 (one small Read; fall back to `Artifact` `read` on the url), then publish the same render
-unchanged. The render is the whole page built from current data, so it is the merge; there is
+unchanged; if that is refused too ("identical content resent"), send it once more. The render is the whole page built from current data, so it is the merge; there is
 nothing to diff.
 
 ```
