@@ -5,12 +5,14 @@ import type { Slices } from '../types'
 import {
   REVIEWER,
   countRound,
+  dropNoPrd,
   label,
   limitOf,
   matching,
   overBudget,
   prdIn,
   srcRootsIn,
+  startsNewChange,
   type Scope,
 } from './logic'
 
@@ -50,16 +52,25 @@ export const register: Register = on => {
       description: 'Review-round budget: list | allow <srcRoot> | reset <srcRoot|all>',
     })
 
-    // Load across sessions, and drop slices whose PRD is gone: a deleted PRD is a closed-out slice.
+    // Load across sessions. Drop slices whose PRD is gone (a deleted PRD is a closed-out slice) and
+    // no-PRD slices (a new session is a new change).
     const stored = ((await $.store.get(STORE_KEY)) ?? {}) as Slices
     const current = await read($, slices)
     const merged = Object.keys(current).length > 0 ? current : stored
     const kept: Slices = {}
     for (const [key, s] of Object.entries(merged)) {
-      if (s.prd === null || (await $.fs.exists(s.prd))) kept[key] = s
+      if (s.prd !== null && (await $.fs.exists(s.prd))) kept[key] = s
     }
     await save($, () => kept)
 
+    return next(e)
+  })
+
+  // No-PRD budget is per change, not per srcRoot: a new user message (or /loop tick) starts a new one.
+  on('prompt.submit', async ($, e, next) => {
+    if (startsNewChange(e) && Object.values(await read($, slices)).some(s => s.prd === null)) {
+      await save($, dropNoPrd)
+    }
     return next(e)
   })
 
@@ -73,7 +84,7 @@ export const register: Register = on => {
     if (roots.length === 0) {
       return {
         deny:
-          `review-rounds: a ${REVIEWER} dispatch must name its srcRoot path (e.g. src/web-notebook) ` +
+          `review-rounds mod (src/claude-repo/mods/review-rounds): a ${REVIEWER} dispatch must name its srcRoot path (e.g. src/web-notebook) ` +
           'so the round can be counted against its slice. Re-dispatch with the srcRoot in the prompt.',
       }
     }
@@ -83,11 +94,14 @@ export const register: Register = on => {
       const names = over.map(label).join(', ')
       return {
         deny:
-          `review-rounds: review budget used up for ${names}. Do not dispatch another review round. ` +
+          `review-rounds mod (src/claude-repo/mods/review-rounds) blocked this: review budget used up for ${names}. ` +
+          'It enforces forge\'s 3-review-rounds rule (SYSTEM.md, "The review loop has a budget"): per srcRoot per PRD, ' +
+          'or with no PRD, per change (it resets on the user\'s next message). Do not dispatch another review round. ' +
           'Sort what is left: blocking findings (data loss, security, a broken core flow, a deadlock) — ' +
           'pause and ask the user whether to ship with it logged, redesign, or allow more rounds; ' +
-          'anything else goes under the PRD Follow-ups and the slice moves on. ' +
-          'Only the user can grant more rounds, by running /review-rounds allow <srcRoot>.',
+          'anything else goes under the PRD Follow-ups (or your report, with no PRD) and the slice moves on. ' +
+          'Tell the user this came from the review-rounds mod. Only the user can grant more rounds, ' +
+          'by running /review-rounds allow <srcRoot>.',
       }
     }
 

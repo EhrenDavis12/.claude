@@ -57,8 +57,25 @@ export function matching(slices: Slices, needle: string): string[] {
     .map(([key]) => key)
 }
 
+/**
+ * Prompt origins that start a new change. With no PRD there is no file to key a slice on, so a
+ * change is the work between two of these: the user's own message, or a /loop or scheduled tick.
+ * Task notifications and peer messages arrive mid-loop (a background reviewer finishing), so
+ * they never reset the budget.
+ */
+const NEW_CHANGE_ORIGINS = new Set(['composer', 'bridge', 'sdk', 'scheduled-trigger'])
+
+export function startsNewChange(e: { origin: { kind: string }; isMeta?: true; command?: { name: string } }) {
+  return NEW_CHANGE_ORIGINS.has(e.origin.kind) && !e.isMeta && e.command?.name !== 'review-rounds'
+}
+
+/** Drops every no-PRD slice: the next light-path change starts with a full budget. PRD slices stay. */
+export function dropNoPrd(slices: Slices): Slices {
+  return Object.fromEntries(Object.entries(slices).filter(([, s]) => s.prd !== null))
+}
+
 export const shortRoot = (root: string) => root.replace(/^src\//, '')
 export const shortPrd = (prd: string | null) =>
-  prd === null ? 'no PRD' : prd.replace(/^.*\//, '').replace(/\.md$/, '')
+  prd === null ? 'no PRD, this change' : prd.replace(/^.*\//, '').replace(/\.md$/, '')
 
 export const label = (s: Slice) => `${shortRoot(s.srcRoot)} (${shortPrd(s.prd)}) ${s.rounds}/${limitOf(s)}`

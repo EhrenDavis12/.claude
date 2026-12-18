@@ -1,7 +1,7 @@
 import type { On } from 'claude-code'
 import { describe, expect, test } from 'claude-code/testing'
 
-import { countRound, overBudget, prdIn, srcRootsIn } from '../hooks/logic'
+import { countRound, dropNoPrd, overBudget, prdIn, srcRootsIn, startsNewChange } from '../hooks/logic'
 
 const scope = { srcRoots: ['src/micro-notebook', 'src/micro-notebook-auth', 'src/web-notebook'], prds: 'Docs/RAG/PRDs' }
 
@@ -24,6 +24,25 @@ describe('logic', () => {
     for (let i = 0; i < 3; i++) s = countRound(s, 'Docs/RAG/PRDs/a.md', ['src/web-notebook'])
     expect(overBudget(s, 'Docs/RAG/PRDs/a.md', ['src/web-notebook']).length).toBe(1)
     expect(overBudget(s, 'Docs/RAG/PRDs/b.md', ['src/web-notebook']).length).toBe(0)
+  })
+})
+
+describe('no-PRD budget is per change', () => {
+  test('dropNoPrd clears light-path slices and keeps PRD slices', () => {
+    let s = countRound({}, null, ['src/web-notebook'])
+    s = countRound(s, 'Docs/RAG/PRDs/a.md', ['src/web-notebook'])
+    const after = dropNoPrd(s)
+    expect(overBudget(countRound(countRound(after, null, ['src/web-notebook']), null, ['src/web-notebook']), null, ['src/web-notebook']).length).toBe(0)
+    expect(Object.values(after).map(x => x.prd)).toEqual(['Docs/RAG/PRDs/a.md'])
+  })
+
+  test('the user and /loop ticks start a change; task notifications, peers and /review-rounds do not', () => {
+    expect(startsNewChange({ origin: { kind: 'composer' } })).toBe(true)
+    expect(startsNewChange({ origin: { kind: 'scheduled-trigger' } })).toBe(true)
+    expect(startsNewChange({ origin: { kind: 'task-notification' } })).toBe(false)
+    expect(startsNewChange({ origin: { kind: 'peer' } })).toBe(false)
+    expect(startsNewChange({ origin: { kind: 'composer' }, isMeta: true })).toBe(false)
+    expect(startsNewChange({ origin: { kind: 'composer' }, command: { name: 'review-rounds' } })).toBe(false)
   })
 })
 
@@ -78,4 +97,25 @@ test('nothing is counted or denied when forge is not the active system', async (
   })
   for (let i = 0; i < 5; i++) await $.tool.call(review('Review the change.'))
   expect(ran).toBe(5)
+})
+
+test('a new user message gives the next no-PRD change a fresh budget; a task notification does not', async ($, on) => {
+  forgeOn(on)
+  let ran = 0
+  on('tool.call', async () => {
+    ran += 1
+    return { result: 'ok' }
+  })
+  on('prompt.submit', async (_$, e) => ({ text: e.text }))
+
+  const prompt = 'Review src/web-notebook, light path'
+  for (let i = 0; i < 3; i++) await $.tool.call(review(prompt))
+  expect('deny' in (await $.tool.call(review(prompt)))).toBe(true)
+
+  await $.prompt.submit({ text: 'agent finished', origin: { kind: 'task-notification' } } as never)
+  expect('deny' in (await $.tool.call(review(prompt)))).toBe(true)
+
+  await $.prompt.submit({ text: 'next change please', origin: { kind: 'composer' } } as never)
+  expect('deny' in (await $.tool.call(review(prompt)))).toBe(false)
+  expect(ran).toBe(4)
 })

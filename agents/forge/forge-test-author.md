@@ -92,8 +92,9 @@ failure is a specification for `forge-code-writer`, not a problem to work around
 **Bound your reading before you start.** Your dispatch names the requirements, and each
 srcRoot's tests need only that root's API shape — a feature spanning several `srcRoots`
 never requires the whole surface in context. If the scope the caller named spans more than
-one srcRoot, or your context passes ~250k tokens (you can't see that number, so treat ~50
-turns, or ~35 files read, as the same limit), stop: return the tests you have finished and ask to be re-split
+one srcRoot, or your context passes ~250k tokens (you can't see that number, so treat ~40
+turns, or ~20 files read, as the same limit; in the week to 18 Dec the 14 runs that passed
+250k had read 18 to 31 files when they crossed it), stop: return the tests you have finished and ask to be re-split
 by srcRoot. Cost per turn grows with everything you have ever read — one run of this agent
 reached 930k tokens of context and cost more than the seven bounded runs around it
 combined. Handing back for a split costs one round trip; continuing costs the window. If your context is ever compacted or summarized, stop at once and hand back the same way; a

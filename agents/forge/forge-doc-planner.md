@@ -50,7 +50,8 @@ with "No such tool available". So search through Bash, and keep every result sma
 - Find files with `find <dir> -name '...' -not -path '*/node_modules/*' | head -50`.
 - For a file over about 2,000 lines (the source-of-truth overview is over 7,000), run
   `grep -n '^## ' <file>` first, then Read only the section you need with `offset`/`limit`.
-  Reading it whole fails (over 256 KB) or fills your context.
+  Reading it whole fails (over 256 KB) or fills your context. Always pass `limit` with
+  `offset` (400 lines at most): `offset` alone reads to the end of the file and fails the same way.
 
 ## Scope
 

@@ -90,8 +90,9 @@ from the repo root shows only a changed submodule pointer, not the changes insid
 **Bound your reading before you start.** Your task is bounded by the requirements the
 caller names, and their pre-written tests name the API you must provide — you never need
 the whole feature surface in context. If the task spans more than one srcRoot, or your
-context passes ~250k tokens (you can't see that number, so treat ~120 turns as the same
-limit), stop: report what is built and green, and ask to be re-split by srcRoot. Cost per
+context passes ~250k tokens (you can't see that number, so treat ~60 turns as the same
+limit; in the week to 18 Dec every run that passed 250k did so by about turn 70, long
+before 120), stop: report what is built and green, and ask to be re-split by srcRoot. Cost per
 turn grows with everything you have ever read; one run of this agent reached 668k tokens
 and cost more than its feature's entire initial build. A split costs one round trip;
 continuing costs the window. If your context is ever compacted or summarized, stop at once and hand back the same way; a

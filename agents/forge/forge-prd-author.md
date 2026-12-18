@@ -31,7 +31,8 @@ You use `docsRoot`, `prds`, `srcRoots`, and `parkingLotDocs`.
   `type` when you can. A search across the whole workspace times out after 20 seconds.
 - For a file over about 2,000 lines (the source-of-truth overview is over 7,000), Grep it for
   `^## ` first, then Read only the section you need with `offset`/`limit`. Reading it whole
-  fails (over 256 KB) or fills your context.
+  fails (over 256 KB) or fills your context. Always pass `limit` with `offset` (400 lines at
+  most): `offset` alone reads to the end of the file and fails the same way.
 - Most back-end services keep code under `lib/`, not `src/` (`micro-*`, `compose-*`,
   `kolbe-utils-nodejs`, `kolbe-notebook-schemas`). Front-ends (`web-*`, `kai-*`, `kc-*`) use
   `src/`, and so do `micro-notebook-auth` and `micro-reports`. Before your first Grep into a
